@@ -1,0 +1,38 @@
+{
+ "caveat": "Trained and tested on SYNTHETIC data with labels from a hand-written rule. Not clinical accuracy. Retrain on real data before any use.",
+ "features": [
+  "peak_g",
+  "peak_rot_dps",
+  "max_speed_kmh_last10s",
+  "speed_before_impact_kmh"
+ ],
+ "n_train": 6000,
+ "n_test": 2000,
+ "accuracy_synthetic_test": 0.835,
+ "confusion_matrix_rows_true_cols_pred_[Low,High,Critical]": [
+  [
+   782,
+   71,
+   0
+  ],
+  [
+   80,
+   416,
+   85
+  ],
+  [
+   0,
+   94,
+   472
+  ]
+ ],
+ "critical_recall": 0.8339,
+ "critical_recall_critical_missed_as_High": 94,
+ "accuracy_no_mount_noise": 0.851,
+ "accuracy_heavy_mount_noise_0.5to1.6x": 0.801,
+ "limits": [
+  "Labels are circular (derived from the same inputs).",
+  "GPS ~1 Hz understates speed before impact (R-04).",
+  "Per-mount calibration not built (R-02)."
+ ]
+}

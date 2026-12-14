@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FirstSignal Help Centre (SIMULATED)</title>
+<style>
+body{font:15px system-ui,sans-serif;margin:0;background:#10151c;color:#e8edf2}
+header{background:#7a1f1f;padding:10px 16px;font-weight:600}
+header small{font-weight:400;opacity:.85}
+#bar{padding:10px 16px;display:flex;gap:8px;align-items:center}
+input{padding:6px;background:#1b222c;color:inherit;border:1px solid #3a4656;border-radius:4px;width:280px}
+button{padding:6px 12px;border:0;border-radius:4px;background:#2d6cdf;color:#fff;cursor:pointer}
+button.alt{background:#3a4656}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;padding:12px 16px}
+.card{background:#1b222c;border-left:6px solid #888;border-radius:6px;padding:12px}
+.card.Critical{border-color:#e5484d}.card.High{border-color:#f5a524}.card.Low{border-color:#3fb950}
+.card.dim{opacity:.55;border-color:#555}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:#3a4656;margin-right:4px}
+.tag.red{background:#8b2a2e}.tag.amber{background:#7a5a10}
+.row{margin:4px 0}.muted{color:#93a1b3;font-size:13px}
+.map{width:100%;height:120px;background:#0c1117;border-radius:4px;display:block;margin:6px 0}
+details{margin-top:6px}
+#sim{font-size:12px;padding:4px 16px;color:#f5a524}
+</style></head><body>
+<header>FirstSignal help centre &amp; police dashboard <small>SIMULATED SERVICES. NOT FOR REAL USE.</small></header>
+<div id="bar"><input id="tok" type="password" placeholder="Operator bearer token"><button onclick="save()">Connect</button><span id="st" class="muted"></span></div>
+<div id="sim">Maps are drawn offline (no CDN). Open in OpenStreetMap via the link on each card. Map data: OpenStreetMap contributors (ODbL).</div>
+<div id="cards"></div>
+<script>
+const $=id=>document.getElementById(id);
+let token=sessionStorage.getItem("tok")||"";$("tok").value=token;
+function save(){token=$("tok").value;sessionStorage.setItem("tok",token);poll()}
+async function api(path,method="GET",body){
+  const r=await fetch(path,{method,headers:{Authorization:"Bearer "+token},body:body?JSON.stringify(body):undefined});
+  return {ok:r.ok,status:r.status,data:await r.json()}}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function mmss(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function map(c){ // offline mini-map: incident (red) and hospital (blue) as relative dots
+  const pts=[[c.lat,c.lon,"#e5484d"]];if(c.hospital)pts.push([c.hospital.lat,c.hospital.lon,"#2d6cdf"]);
+  const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]);const pad=0.004;
+  const a=Math.min(...la)-pad,b=Math.max(...la)+pad,l=Math.min(...lo)-pad,r=Math.max(...lo)+pad;
+  const X=v=>8+(v-l)/(r-l)*284,Y=v=>112-(v-a)/(b-a)*104;
+  let s=`<svg class="map" viewBox="0 0 300 120">`;
+  if(pts.length>1)s+=`<line x1="${X(pts[0][1])}" y1="${Y(pts[0][0])}" x2="${X(pts[1][1])}" y2="${Y(pts[1][0])}" stroke="#555" stroke-dasharray="4"/>`;
+  pts.forEach(p=>s+=`<circle cx="${X(p[1])}" cy="${Y(p[0])}" r="6" fill="${p[2]}"/>`);return s+"</svg>"}
+function card(c){
+  const live=["escalated","confirmed","opened"].includes(c.status);
+  let h=`<div class="card ${live?esc(c.severity):"dim"}"><div class="row"><b>${esc(c.severity||"Pending")}</b> <span class="tag">${esc(c.status)}</span>`;
+  if(c.unverified)h+=`<span class="tag amber">UNVERIFIED: phone went silent</span>`;
+  h+=`<span class="tag">SIMULATED</span></div>`;
+  h+=`<div class="row">Location ${c.lat.toFixed(5)}, ${c.lon.toFixed(5)} · <a style="color:#7db4ff" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lon}#map=16/${c.lat}/${c.lon}">OSM</a></div>`+map(c);
+  if(c.escalation_reason)h+=`<div class="row">Escalated: <b>${esc(c.escalation_reason)}</b></div>`;
+  if(c.ambulance)h+=`<div class="row">Ambulance: ${esc(c.ambulance)}</div>`;
+  if(c.hospital)h+=`<div class="row">Hospital: ${esc(c.hospital.name)} · arrival ~${esc(c.eta_min)} min${c.trauma_team?' · <span class="tag red">TRAUMA TEAM</span>':""}</div>`;
+  if(c.heartbeat_age_s!=null)h+=`<div class="row">Heartbeat age: ${esc(c.heartbeat_age_s)} s</div>`;
+  if(c.countdown_left_s!=null)h+=`<div class="row">Rider countdown: ${mmss(c.countdown_left_s)}</div>`;
+  if(c.not_responding)h+=`<div class="row"><span class="tag red">${esc(c.not_responding)}</span></div>`;
+  if(c.crew_confirm_requested)h+=`<div class="row"><span class="tag amber">Rider says "I'm OK": crew please confirm</span></div>`;
+  if(c.not_confirmed_reasons.length)h+=`<div class="row muted">Not confirmed: ${esc(c.not_confirmed_reasons.join(", "))}</div>`;
+  if(c.status==="escalated"){
+    if(!c.arrived_at)h+=`<button onclick="act('${c.id}','arrive')">Crew arrived</button> `;
+    ["helped","false_alarm","no_one_found"].forEach(o=>h+=`<button class="alt" onclick="act('${c.id}','outcome',{outcome:'${o}'})">${o.replace(/_/g," ")}</button> `)}
+  if(c.outcome)h+=`<div class="row">Outcome: <b>${esc(c.outcome)}</b></div>`;
+  h+=`<details><summary class="muted">Timeline (${c.timeline.length})</summary>${c.timeline.map(t=>`<div class="muted">${esc(t.event)} ${esc(t.reason||t.via||t.severity||"")}</div>`).join("")}</details></div>`;return h}
+async function act(id,a,body){await api(`/api/incidents/${id}/${a}`,"POST",body);poll()}
+async function poll(){
+  if(!token){$("st").textContent="Enter token";return}
+  const r=await api("/api/incidents");
+  if(!r.ok){$("st").textContent="Error "+r.status;return}
+  $("st").textContent="Live · "+r.data.incidents.length+" incident(s)";
+  $("cards").innerHTML=r.data.incidents.map(card).join("")||'<div class="muted">No incidents.</div>'}
+setInterval(poll,2000);poll();
+</script></body></html>

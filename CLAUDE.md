@@ -12,19 +12,18 @@ Deadline 20 Dec 2026. All dispatch is SIMULATED; label it so in UI and logs (NFR
 ## Layout
 config/ server/ model/ tools/ app-android/ docs/  (see README)
 
-## Commands (fill in as built)
-- Test: `python -m unittest discover -s server -p "test_*.py"`
-- Demo: `bash tools/run_demo.sh` (7 replay scenarios, PRD section 14)
+## Commands
+- Venv: `.venv/Scripts/python` (cryptography, scikit-learn, numpy)
+- All checks: `bash tools/run_demo.sh` (7 replay scenarios + unittest)
+- Server: `.venv/Scripts/python -m server.app --port 8080`
+- Retrain: `.venv/Scripts/python model/train_severity.py` (then re-check scenario severities: HIGH/CRIT constants in tools/replay.py)
 
-## Build order
-1. server: config, store (Fernet), security (HMAC, nonce), incidents (confirm/tick/escalate/cancel), severity
-2. tools/replay.py + 7 scenarios (crash_critical_no_answer, crash_high_countdown, phone_destroyed_heartbeat_lost, false_alarm_pothole, unverified_phone_silent, rider_ok_voice_cancel, fake_alert_replayed_capture)
-3. model/train_severity.py -> JSON export
-4. dashboard.html
-5. app-android (CrashDetector.kt, alarm, companion)
-6. README results, demo video, deck
+## Status
+DONE: server, model, replay (7/7), dashboard. DRAFT, never compiled: app-android (no Android SDK here).
+TODO: build/test app in Android Studio, demo video, deck, README links/team.
 
 ## Gotchas
-- PRD says server/model/replay "exist" but the repo started empty; they are built here.
+- PRD says server/model/replay "exist"; the repo started empty so they were built here.
+- `data/` (db, Fernet key, operator digest) is gitignored. Server stdout is buffered: operator token may not show until flush.
 - Windows: use `python`, bash scripts via Git Bash. Smart App Control blocks unsigned exes.
 - Odia: on-screen steps, no speech (R-05).
