@@ -16,10 +16,11 @@ config/ server/ model/ tools/ app-android/ docs/  (see README)
 - Venv: `.venv/Scripts/python` (cryptography, scikit-learn, numpy)
 - All checks: `bash tools/run_demo.sh` (7 replay scenarios + unittest)
 - Server: `.venv/Scripts/python -m server.app --port 8080`
+- Live demo: start server, then `python tools/live_demo.py critical|high|destroyed|cancel|pothole` (use `python -u` to see the operator token)
 - Retrain: `.venv/Scripts/python model/train_severity.py` (then re-check scenario severities: HIGH/CRIT constants in tools/replay.py)
 
 ## Status
-DONE: server, model, replay (7/7), dashboard. DRAFT, never compiled: app-android (no Android SDK here).
+DONE: server, model, replay (7/7), dashboard, retention purge, live demo driver (checked over real HTTP). DRAFT, never compiled: app-android (no Android SDK here).
 TODO: build/test app in Android Studio, demo video, deck, README links/team.
 
 ## Gotchas

@@ -28,6 +28,7 @@ Needs Python 3.10+.
 python -m venv .venv && .venv/Scripts/python -m pip install cryptography scikit-learn numpy   # Linux/macOS: .venv/bin/pip
 bash tools/run_demo.sh          # 7 replay scenarios + unit tests
 python -m server.app            # dashboard at http://127.0.0.1:8080, prints operator token once
+python tools/live_demo.py critical   # (second terminal) drive the live server: critical|high|destroyed|cancel|pothole
 python model/train_severity.py  # retrain model -> model/severity_model.json, metrics.json
 ```
 The server itself only needs `cryptography` (Fernet). scikit-learn/numpy are for training only.
@@ -45,11 +46,11 @@ The server itself only needs `cryptography` (Fernet). scikit-learn/numpy are for
 - **7/7 replay scenarios pass** (`tools/run_demo.sh`): critical no answer, high countdown, phone destroyed (heartbeat lost), pothole false alarm (+ hard brake rejected), unverified silent phone, rider "I'm OK" cancel, fake/replayed alert.
 - **Severity model**: ~83% accuracy on a *held-out synthetic* set, Critical recall ~83% (94 of 566 Critical cases scored High). Labels come from a hand-written rule, so this measures fit to our own assumptions, not injury outcomes. See `model/metrics.json`.
 - **Not measured**: on-device latency (NFR-01 target 3 s), real rider data, real false-alarm rate.
-- **Not built / known gaps**: Android app compiled and tested on a phone, offline alert queue, Keystore, certificate pinning, TLS, key management, retention/deletion jobs, Play Integrity, Vosk wiring for voice cancel, per-mount calibration, Odia speech (no offline model found), external ASVS/MASVS review.
+- **Not built / known gaps**: Android app compiled and tested on a phone, offline alert queue, Keystore, certificate pinning, TLS, key management, Play Integrity, Vosk wiring for voice cancel, per-mount calibration, Odia speech (no offline model found), external ASVS/MASVS review.
 - Hospitals in `config/hospitals.json` are fictional samples.
 
 ## Data and privacy
-Synthetic data only. Server stores incidents, audit trail, dispatch log, helper location and device secrets encrypted at rest (Fernet). Helper locations count only if updated within 10 minutes; opt-out deletes them.
+Synthetic data only. Server stores incidents, audit trail, dispatch log, helper location and device secrets encrypted at rest (Fernet). Helper locations count only if updated within 10 minutes; opt-out deletes them. An hourly purge job drops stale helper locations, old nonces and closed incidents older than 30 days (`retention` in the config; an assumption).
 
 ## Links and team
 Demo video: _TODO_ · Pitch deck: _TODO_ ([outline](docs/pitch-outline.md)) · Team roles: _TODO_

@@ -1,20 +1,65 @@
 {
   "_note": "FR-30: all thresholds live here. Keys marked assumption=true are decisions/guesses from PRD section 16, not from the brief.",
-  "ride_mode": { "arm_speed_kmh": 15, "arm_duration_s": 30, "disarm_speed_kmh": 15 },
+  "ride_mode": {
+    "arm_speed_kmh": 15,
+    "arm_duration_s": 30,
+    "disarm_speed_kmh": 15
+  },
   "impact": {
-    "force_g": 4.0, "force_duration_ms": 30,
-    "rotation_dps": 300, "rotation_min_g": 2.5,
-    "uses_gravity_magnitude": true, "assumption": true
+    "force_g": 4.0,
+    "force_duration_ms": 30,
+    "rotation_dps": 300,
+    "rotation_min_g": 2.5,
+    "uses_gravity_magnitude": true,
+    "assumption": true
   },
-  "first_signal": { "history_window_s": 10, "target_latency_s": 3 },
+  "first_signal": {
+    "history_window_s": 10,
+    "target_latency_s": 3
+  },
   "confirmation": {
-    "window_s": 10, "min_prior_speed_kmh": 20,
-    "max_stopped_speed_kmh": 5, "stopped_duration_s": 5
+    "window_s": 10,
+    "min_prior_speed_kmh": 20,
+    "max_stopped_speed_kmh": 5,
+    "stopped_duration_s": 5
   },
-  "alarm": { "ring_duration_s": 120, "heartbeat_interval_s": 10, "heartbeat_loss_s": 30 },
-  "escalation": { "unverified_silent_s": 30, "assumption": true },
-  "companion": { "question_interval_s": [20, 30], "unresponsive_report_s": 60, "unresponsive_raises_class": 1, "assumption": true },
-  "dispatch": { "helper_radius_km": 2, "helper_steps": 5, "helper_location_max_age_s": 600 },
-  "limits": { "open_incidents_per_device": 1, "incidents_per_hour": 5, "request_window_s": 60, "max_body_bytes": 16384 },
-  "severity_classes": ["Low", "High", "Critical"]
+  "alarm": {
+    "ring_duration_s": 120,
+    "heartbeat_interval_s": 10,
+    "heartbeat_loss_s": 30
+  },
+  "escalation": {
+    "unverified_silent_s": 30,
+    "assumption": true
+  },
+  "companion": {
+    "question_interval_s": [
+      20,
+      30
+    ],
+    "unresponsive_report_s": 60,
+    "unresponsive_raises_class": 1,
+    "assumption": true
+  },
+  "dispatch": {
+    "helper_radius_km": 2,
+    "helper_steps": 5,
+    "helper_location_max_age_s": 600
+  },
+  "limits": {
+    "open_incidents_per_device": 1,
+    "incidents_per_hour": 5,
+    "request_window_s": 60,
+    "max_body_bytes": 16384
+  },
+  "severity_classes": [
+    "Low",
+    "High",
+    "Critical"
+  ],
+  "retention": {
+    "closed_incident_days": 30,
+    "nonce_s": 300,
+    "assumption": true
+  }
 }

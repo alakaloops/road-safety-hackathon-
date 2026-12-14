@@ -34,6 +34,23 @@ class T(unittest.TestCase):
         hi = sv.classify(11, 600, [{"speed_kmh": 85}])[0]
         self.assertEqual((lo, hi), ("Low", "Critical"))
 
+    def test_retention_purges_stale_data(self):  # NFR-06
+        e = self.api.engine
+        e.helper_update("h1", 1.0, 1.0)
+        self.api.store.use_nonce("d:n", self.t)
+        self.t += 700   # helper stale (>600 s), nonce old (>300 s)
+        out = e.purge()
+        self.assertEqual((out["helpers"], out["nonces"]), (1, 1))
+        self.assertEqual(e.store.all("helpers"), [])
+
+    def test_closed_incident_deleted_after_retention(self):
+        e = self.api.engine
+        trace = [{"t": -1, "speed_kmh": 5}]
+        inc = e.first_signal("d1", 1.0, 1.0, trace, 9, 400)
+        e.cancel("d1", inc["id"], "not_confirmed")
+        self.t += 31 * 86400
+        self.assertEqual(e.purge()["incidents"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

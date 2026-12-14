@@ -65,9 +65,14 @@ def main():
     a = ap.parse_args()
     api = make_api()
 
+    last = [0.0]
+
     def loop():
         while True:
             api.engine.tick()
+            if time.time() - last[0] > 3600:
+                last[0] = time.time()
+                print("[purge]", api.engine.purge())
             time.sleep(1)
     threading.Thread(target=loop, daemon=True).start()
     print(f"FirstSignal server on http://{a.host}:{a.port}  (ALL DISPATCH SIMULATED)")

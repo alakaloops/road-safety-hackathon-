@@ -174,6 +174,19 @@ class Engine:
                 continue
             self._save(inc)
 
+    def purge(self):
+        """Retention (NFR-06): drop stale helper locations, old nonces, old closed incidents. Returns counts."""
+        now, r = self.clock(), self.cfg["retention"]
+        out = {"helpers": 0, "incidents": 0}
+        for h in self.store.all("helpers"):
+            if now - h["updated_at"] > self.cfg["dispatch"]["helper_location_max_age_s"]:
+                self.store.delete("helpers", h["id"]); out["helpers"] += 1
+        for i in self.store.all("incidents"):
+            if i["status"] not in OPEN and now - i["opened_at"] > r["closed_incident_days"] * 86400:
+                self.store.delete("incidents", i["id"]); out["incidents"] += 1
+        out["nonces"] = self.store.purge_nonces(now - r["nonce_s"])
+        return out
+
     def _plan(self, inc):
         s = inc["severity"]
         inc["ambulance"] = {"Low": "BLS (basic life support)", "High": "ALS (advanced life support)",

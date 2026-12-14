@@ -61,3 +61,9 @@ class Store:
                 return True
             except sqlite3.IntegrityError:
                 return False
+
+    def purge_nonces(self, older_than_ts):
+        with self.lock:
+            n = self.db.execute("DELETE FROM nonces WHERE ts < ?", (older_than_ts,)).rowcount
+            self.db.commit()
+        return n
