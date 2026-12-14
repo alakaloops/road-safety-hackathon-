@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+*.db
+*.key
+secrets/
+.code-review-graph/
+build/
+.gradle/
+local.properties

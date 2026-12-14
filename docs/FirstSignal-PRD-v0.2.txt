@@ -1,0 +1,344 @@
+FirstSignal: Product Requirements Document
+
+Version: 0.2 (draft, 14 Dec 2026) Status: Hackathon prototype. Simulated emergency services. Not for real use. Event: Road Safety
+Hackathon 2027, IIT Madras CoERS. Theme: emergency care for crash victims. Submission deadline: 20 Dec 2026. Pitch line:
+"Your phone may not survive the crash. Your alert will.
+
+1. Summary
+
+FirstSignal is a free Android app plus a server that turns a two-wheeler crash into a ready rescue. The phone detects a hard impact
+and sends a "first signal with the last 10 seconds of speed, location and impact figures. The server opens an incident, starts its own
+timer, and classes the crash as Low, High or Critical. Unless the rider cancels, the server escalates to a mock help centre and police
+dashboard. The dashboard card gives the location, severity, recommended ambulance and nearest hospital with arrival time. The
+hospital gets a pre-alert, and opted-in helpers nearby see the location and first aid steps. A voice companion talks to the victim,
+guides with fixed first aid steps, and works offline.
+
+2. Problem
+
+Two-wheeler crashes cause serious harm when help is delayed. The delay comes from three things: nobody knows the crash
+happened; the rider cannot call for help; and the rescue has no location, severity or hospital plan. The phone often breaks in the
+crash, so it cannot send an alert afterwards.
+
+3. Goals
+
+        Turn a crash into a ready rescue plan within seconds, using a phone the rider already carries.
+        Send the alert before the phone can be lost.
+        Avoid false alarms as far as possible, and measure them.
+        Give the victim calm, safe guidance until help arrives.
+        Use only free tools: free tiers and open-source software, no paid API keys.
+
+4. Non-goals (this prototype)
+
+        Calling real 108, police or hospitals. All dispatch is simulated and logged.
+        Free-form AI medical advice. The companion uses fixed, pre-written steps only.
+        Dedicated hardware or helmet sensors.
+        Play Store publication and any paid service.
+        Rider accounts, payments, insurance or claims.
+
+5. Users
+
+User                  Need
+Rider                 Alert sent if they crash; easy to cancel if fine; calm guidance if hurt
+Helper (opt-in)       Notice of a crash within 2 km, with location and first aid steps
+Help-centre operator  One card per incident, with location, severity, ambulance, hospital and
+                      timers
+Police dashboard      The same incident card
+Hospital              Pre-alert with arrival time and whether a trauma team is needed
+Product team          Outcome data to measure false alarms
+
+6. Rescue flow (the spec, in order)
+
+Each step is a requirement. Step numbers match the original brief.
+
+Step 1. Ride mode. Ride mode arms only when GPS speed stays above 15 km/h for 30 seconds.
+
+Step 2. First signal. On a hard impact (filtered force at or above 4 g for 30 ms, or rotation above 300 deg/s with at least 2.5 g), the
+phone immediately sends a "first signal to the server: last 10 seconds of speed, location, peak force and rotation. The server opens
+an incident and starts its own timer.
+
+Step 3. Confirmation. Within 10 seconds the phone confirms: speed was at least 20 km/h before, fell to 5 km/h or less for 5
+seconds, and the phone is still or tipped over. If not, it cancels.
+
+Step 4. Severity. A severity model on the server classes the crash as Low, High or Critical from motion and speed.
+
+Step 5. Rider response. The phone rings loudly for 2 minutes. The rider can cancel by voice ("Im OK) or by a button. The phone
+sends a heartbeat every 10 seconds.
+Step 6. Escalation. The server escalates to the mock help centre and police dashboard if the 2 minutes end, if the heartbeat stops
+for 30 seconds (phone destroyed), or at once if the class is Critical.
+
+Step 7. Dispatch. The dashboard card shows location, severity, recommended ambulance type, and the nearest hospital with arrival
+time. The hospital gets a pre-alert. Opted-in helpers within 2 km see the location and 5 first aid steps.
+
+Step 8. Voice companion. Starts after the alert is sent. See section 8.
+
+Step 9. Outcome. The operator marks the outcome (helped, false alarm, or no one found) to measure false alarms.
+
+Configuration. All thresholds live in one config file. Real 108, police and hospital links are simulated.
+
+7. Functional requirements
+
+7.1 Detection and first signal (phone)
+
+        FR-01 Ride mode arms only after speed stays above 15 km/h for 30 s (Step 1).
+        FR-02 Ride mode disarms when speed drops to 15 km/h or below (decision).
+        FR-03 Impact: filtered force at or above 4 g for 30 ms, or rotation above 300 deg/s with at least 2.5 g in the same sample
+        (Step 2).
+        FR-04 On impact, send the first signal immediately, with the last 10 s of speed, location, peak force and peak rotation (Step 2).
+        FR-05 Send the first signal even if the confirmation later fails.
+
+7.2 Confirmation (phone and server)
+
+        FR-06 Confirm within 10 s of the first signal when all three hold: speed was at least 20 km/h before; speed was 5 km/h or
+        below for 5 s; the phone is still or tipped over (Step 3).
+        FR-07 If confirmation fails, the phone cancels and the server records "not confirmed. No escalation.
+        FR-08 The server re-checks every confirmation threshold and does not trust the phones verdict alone.
+
+7.3 Severity
+
+FR-09 After confirmation, the server classes the crash as Low, High or Critical from motion and speed (Step 4).
+FR-10 The model, its features and its limits are documented. The first version is trained on synthetic data and reports results
+with that caveat.
+
+7.4 Rider response (phone)
+
+FR-11 Ring loudly for 2 minutes after confirmation (Step 5).
+FR-12 Cancel by voice ("Im OK) or by a button (Step 5).
+FR-13 Send a heartbeat every 10 s during the alarm (Step 5).
+
+7.5 Escalation (server)
+
+FR-14 Escalate to the mock help centre and police dashboard when any of these occur (Step 6):                    sent
+        the 2-minute countdown ends with no cancel;
+        heartbeats stop for 30 s;
+        the class is Critical (at once, not after the countdown);
+        the victim is unresponsive and the class is raised to Critical.
+
+FR-15 If the phone sends a first signal but never confirms, escalate after 30 s of phone silence, with reason
+unverified_silent (decision).
+FR-16 An "Im OK before escalation cancels the incident and sends nothing (Step 5).
+FR-17 An "Im OK after escalation is recorded, and the crew is asked to confirm. It does not cancel help already
+(decision).
+
+7.6 Dispatch and dashboard (Step 7)
+
+        FR-18 The card shows location (map), severity, recommended ambulance type, nearest hospital with arrival time, heartbeat
+        age, and escalation reason.
+        FR-19 When the victim stops responding, the card shows "not responding since mm:ss.
+        FR-20 The hospital receives a pre-alert with arrival time and whether a trauma team is needed.
+        FR-21 Opted-in helpers within 2 km receive the location and 5 first aid steps.
+        FR-22 The ambulance crew can mark arrival, which stops the companion (Step 8).
+        FR-23 The operator records an outcome: helped, false alarm, or no one found (Step 9).
+
+7.7 Voice companion (phone, Step 8)
+
+        FR-24 Start after the alert is sent.
+        FR-25 Speak calmly, tell the victim help is coming, and ask a simple question every 20 to 30 s (name, "can you move your
+        fingers, "are you bleeding).
+        FR-26 Give only fixed, pre-written first aid steps from standard first aid guidance: breathe slowly; press firmly on bleeding;
+        stay still; keep the helmet on; do not get up if the neck or back hurts; do not drink water. No free-form medical advice.
+        FR-27 Listen with on-device speech recognition, and work offline, in English, Hindi and Odia (see open risk R-05).
+        FR-28 If the victim stops responding, report it to the server after 60 s; the server raises the class by one step (decision).
+        FR-29 Stop when the ambulance marks arrival.
+
+7.8 Configuration
+
+        FR-30 All thresholds in one file, config/thresholds.json . Assumptions are marked there.
+
+8. Non-functional requirements
+
+ID                              Requirement        Measure
+NFR-01                          Alert latency
+                                                   First signal reaches the server within 3 s of
+NFR-02                          Offline operation  impact on a normal mobile connection (target;
+                                                   not measured yet)
+NFR-03                          Free
+NFR-04                          Security           Detection and companion run without network.
+NFR-05                          Encryption         Queued alerts sent on reconnect (queue not built
+NFR-06                          Minimal data       yet)
+NFR-07                          Testability
+NFR-08                          Honesty            Free tiers and open-source only. No paid API
+                                                   keys
+
+                                                   OWASP MASVS for the app, ASVS for the server
+
+                                                   In transit (TLS for any real deployment) and at
+                                                   rest (server data encrypted)
+
+                                                   Collect only what the rescue needs; retain no
+                                                   longer than needed
+
+                                                   Each escalation rule has a replayable scenario
+                                                   with an expected result
+
+                                                   Simulated services labelled as simulated in the
+                                                   UI and logs; model limits documented
+
+9. Security and privacy
+
+9.1 Server (ASVS)
+
+Done: - Device requests signed with HMAC-SHA256 over method, path, timestamp, nonce and body hash. ±60 s window. - Replay
+protection: nonces stored and rejected on reuse (the "fake alert attack). - Per-device secrets, encrypted at rest. - Operator access
+by bearer token. Only its digest is stored. - Input validation on every field: types, ranges, list lengths, body size limit. - Server re-
+checks every phone threshold. - Rate limits: one open incident per device; five per hour. - Security headers on the dashboard (CSP,
+no framing, no-store). Errors return no stack traces. - Encryption at rest for incidents, audit trail, dispatch log, helper location and
+device secrets (Fernet).
+
+Not done: - TLS termination (run behind HTTPS before any real use). - Key management outside the database folder (move the key
+to a secret manager). - Retention and deletion jobs. - External ASVS review.
+
+9.2 App (MASVS)
+
+Not done (the app is not built yet): - Device secret in Android Keystore. - Certificate pinning. - Permission rationale and runtime
+permission flow. - Consent screen (section 10). - No sensitive data in logs or screenshots. - Local data encryption. - MASVS review.
+
+9.3 Protection against fake alerts
+
+        Signed, time-limited, single-use requests (done).
+        Server re-checks thresholds (done).
+        Confirmation required before a Critical escalation (done).
+        Per-device limits (done).
+        Escalation without a confirmation only after silence, with a distinct reason so the crew can see it is unverified (done).
+        App integrity checks: not built. Googles Play Integrity API needs a Google Play-installed app and a Google Cloud project;
+        check its free quota and terms before relying on it.
+
+10. Consent
+
+        CON-01 Rider consent is required before ride mode runs. The consent version is recorded with the device. Consent screen is
+        not built in the app yet.
+        CON-02 Helper opt-in is separate and optional. A helper sees the location and first aid steps only, for incidents within 2 km.
+        CON-03 A helpers location counts only while opted in and recently updated (10 minutes). Opt-out clears it (the clear-on-opt-
+        out step is not built yet).
+
+11. Data
+Data                                Who                               Kept                                 Protection
+                                    Rider                             Until deletion (deletion not built)  Encrypted at rest
+Incident: location, speed trace,
+impact figures, severity, timeline  Rider phone                       Until removed                        Secret encrypted at rest
+
+Device record: ID, secret, consent  Opted-in helper                   Used only if updated within 10 min;  Encrypted at rest
+version                                                               old records not yet deleted          Encrypted at rest
+
+Helper location                                                       Until deletion
+
+Dispatch log                        Operator
+
+No real crash data is used. The severity model is trained on synthetic data.
+
+12. Deliverables
+
+Deliverable                                    Requirement                                       Status
+Code repository                                Clean structure, runnable                         Server, dashboard, model, replay in place; app
+README                                                                                           and companion not built
+                                               Problem and theme; solution; how it works;        Draft done; demo and pitch links and team roles
+Demo video                                     setup and run; data; results including failures;  to fill in
+Pitch deck                                     demo and pitch links; team roles
+Crash replay script                            Under 2 minutes, showing it running               Not started. Plan: terminal replay plus dashboard
+Severity model                                                                                   plus phone clip
+                                               10 slides or fewer                                Not started
+                                               Run a recorded crash through the whole chain      Done ( tools/replay.py ,
+                                               without crashing a bike                           tools/run_demo.sh , 7 scenarios passing)
+                                               Built in Python on simulated or public data;      Done (synthetic data; limits in README)
+                                               features and limits explained honestly; exported
+                                               for the server
+
+13. Technology
+
+Chosen to be buildable by a student for free.
+
+Layer                               Choice                            Reason                               Cost note
+Phone app                           Kotlin, native Android            Sensors, foreground service, text-
+                                                                      to-speech                            Free SDK; Play Store fee only to
+Companion speech                    Android text-to-speech; Vosk for  Free and offline                     publish
+                                    offline recognition
+Server                              Python standard library, SQLite,  No installs needed; runs anywhere    Vosk models are free; Odia model
+                                    Fernet encryption                                                      not found
+Severity model                      scikit-learn, exported to JSON
+Maps and hospitals                  OpenStreetMap                                                          Free
+
+Dashboard                           Plain HTML and JavaScript         Auditable; no runtime dependency     Free
+                                                                      Free, no key
+                                                                                                           ODbL attribution; Nominatim usage
+                                                                      No CDN; works offline                limits
+
+                                                                                                           Free
+
+Alternatives considered: Flutter (weaker for background sensing), FastAPI with Supabase (adds installs and an account; Supabase
+free tier pauses when idle), Google Maps (paid above free quota).
+
+14. Success measures (demo)
+
+        All seven replay scenarios pass ( tools/run_demo.sh ).
+        A recorded crash runs through the whole chain: first signal, confirm, alarm, escalation, dashboard, arrival, outcome.
+        Pothole and hard-brake cases do not escalate.
+        The dashboard shows the "not responding since mm:ss timer.
+        Demo video under 2 minutes; deck 10 slides or fewer.
+
+Not yet measured: on-device latency, real rider data, false-alarm rate on real rides.
+
+15. Open risks
+
+ID                                  Risk                              Effect                               Mitigation today
+R-01                                                                  False alarm
+                                    Hard braking matches the                                               Stop duration and still/tipped
+R-02                                confirmation rule                 Missed or false impacts              checks; measure in trials
+
+                                    Phone mounting changes force                                           Mounting test in model; per-mount
+                                    readings                                                               calibration not built
+
+R-03                                Model trained on synthetic data   Wrong class boundaries               Documented; retrain on real data
+R-04                               GPS lags (about 1 Hz)              Speed before impact understated  before any use
+R-05                               Offline Odia speech not available
+                                                                      Odia speakers get no spoken      Pre-impact window; documented
+R-06                                                                  companion
+R-07                                                                                                   Odia gets on-screen steps and
+                                   Simulated services mistaken for real Harm if deployed               buttons; a tested model would
+                                                                                                       replace this
+                                   Phone destroyed before first signal No alert
+                                                                                                       Labels in UI and logs; prototype
+                                                                                                       only
+
+                                                                                                       Out of scope; mitigated by send-
+                                                                                                       first design
+
+16. Decisions taken (brief left these open)
+
+    1. Unverified incidents escalate after 30 s of phone silence (FR-15).
+    2. Helpers get the first five first aid steps; the companion speaks all six (FR-21, FR-26).
+    3. Unresponsive timer is 60 s (FR-28).
+    4. Odia uses on-screen steps and buttons, not speech, for now (FR-27, R-05). This departs from the brief, which asks for offline
+
+        speech in Odia.
+    5. Critical escalates at once; a post-escalation "Im OK is recorded, not cancelled (FR-14, FR-17).
+    6. Licence: MIT.
+    7. Impact force uses accelerometer magnitude including gravity (FR-03).
+    8. Ride mode disarms as soon as speed drops to 15 km/h or below (FR-02).
+
+17. Out of scope
+
+Real emergency service integration; real hospital data; iOS; wearable sensors; languages beyond English, Hindi and (text only) Odia;
+insurance or claims; rider accounts; any paid service.
+
+18. Traceability
+
+Requirement                        Where it lives                                         Test
+FR-01, FR-02, FR-03, FR-04, FR-05  app-android/.../CrashDetector.kt (not                  Not run yet; JVM unit tests planned
+                                   compiled)
+FR-06 to FR-08                     server/incidents.py ( confirm );                       crash_critical_no_answer ,
+                                   CrashDetector.kt                                       false_alarm_pothole
+FR-09, FR-10                       model/train_severity.py ,                              model/metrics.json
+                                   server/severity.py
+FR-11 to FR-13                     Phone app (not built)                                  Manual
+FR-14                              server/incidents.py ( tick , _escalate )               crash_high_countdown ,
+                                                                                          phone_destroyed_heartbeat_lost ,
+FR-15                              server/incidents.py ( tick )                           crash_critical_no_answer
+FR-16, FR-17                       server/incidents.py ( cancel )                         unverified_phone_silent
+FR-18 to FR-23                     server/dashboard.html ,                                rider_ok_voice_cancel
+                                   server/incidents.py                                    Dispatch log in scenarios; dashboard manual
+FR-24 to FR-29                     Phone app (not built)
+FR-30                              config/thresholds.json                                 Manual
+NFR-04 to NFR-06, section 9        server/security.py , server/store.py                   Read by server; Kotlin constants mirror it
+                                                                                          fake_alert_replayed_capture (replay);
+Section 12 deliverables            tools/replay.py , tools/run_demo.sh ,                  others manual
+                                   README.md                                              run_demo.sh
+
